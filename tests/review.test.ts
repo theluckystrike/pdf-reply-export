@@ -126,10 +126,10 @@ describe('review regressions', () => {
 		p.onload();
 		const tab = new PdfReplyExportSettingTab(app as never, p);
 		const definitions = tab.productSettingDefinitions();
-		expect(definitions).toHaveLength(2);
+		expect(definitions).toHaveLength(3);
 		expect(definitions.every((item) => !('heading' in item))).toBe(true);
 		// The tab ends with the "More from NoteMods" group of packages/hello, the only heading.
-		expect(tab.getSettingDefinitions().slice(2)).toEqual([expect.objectContaining({ type: 'group', heading: 'More from NoteMods' })]);
+		expect(tab.getSettingDefinitions().slice(3)).toEqual([expect.objectContaining({ type: 'group', heading: 'More from NoteMods' })]);
 		p.unload();
 	});
 
