@@ -73,7 +73,7 @@ describe('PDF resource cleanup', () => {
 describe('Sponsor facade', () => {
 	it('uses the reference price and public client id', () => {
 		expect(SPONSORS).toMatchObject({ clientId: 'Ov23lic5UPGPZqhBlBGg', minMonthlyUsd: 5, oneTimeUsd: 15, oneTimeMonths: 0 });
-		expect(PRO_UI.priceText).toContain('$5 a month, or $15 once');
+		expect(PRO_UI.priceText).toContain('$29 once or $9 a month');
 	});
 	it('binds changes and clears listeners on reset', () => {
 		const listeners = new Set<() => void>();
