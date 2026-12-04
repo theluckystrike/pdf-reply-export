@@ -2,13 +2,16 @@
 // Renders plain-English catalog value copy, price-lock notice, and measured /pro/go + BRAT links with zero external assets.
 import type { Setting, SettingDefinition } from 'obsidian';
 
-export const PRO_VALUE_HEADLINE = '1 payment unlocks Pro in 235+ NoteMods plugins';
-export const PRO_VALUE_CTA_TEXT = 'Unlock Pro';
+export const PRO_VALUE_HEADLINE = 'One $29 payment unlocks lifetime Pro across 270+ NoteMods plugins';
+export const PRO_VALUE_CTA_TEXT = 'Unlock lifetime Pro ($29 once)';
+export const PRO_VALUE_COMPARE_CTA_TEXT = 'Compare all 270+ Pro plugins';
+export const PRO_VALUE_ACTIVATE_NOTE =
+	'Activate instantly with GitHub sign-in below after sponsoring. No license keys to copy.';
 export const PRO_VALUE_PRICE_LOCK =
 	'191 licenses sold (41 of 150 Tier 2 licenses sold). Current price is $29 once (next tier $49, final $79) or $9 a month.';
 export const PRO_SPONSOR_CHECKOUT_URL = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565';
 export const PRO_MONTHLY_CHECKOUT_URL = 'https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring';
-export const PRO_BRAT_CTA_TEXT = 'Install 98+ Agentic & Bases plugins via BRAT';
+export const PRO_BRAT_CTA_TEXT = 'Install 133+ Bases and MCP plugins via BRAT';
 export const PRO_BRAT_INSTALL_URL = 'https://notemods.com/install-now/';
 export const PRO_TOOLS_URL = 'https://notemods.com/tools/';
 export const PRO_STARTER_VAULT_URL = 'https://notemods.com/starter-vault/';
@@ -21,7 +24,9 @@ export interface ProValueCardOptions {
 	surface?: string;
 	/** Optional supporting line rendered under the headline. */
 	detail?: string;
-	/** Optional CTA label. Defaults to PRO_VALUE_CTA_TEXT. */
+	/** Optional plugin-specific Pro feature bullets rendered as a list. */
+	proFeatures?: string[];
+	/** Optional primary CTA label. Defaults to PRO_VALUE_CTA_TEXT. */
 	ctaText?: string;
 }
 
@@ -42,6 +47,11 @@ export function proValueCardUrl(pluginId: string, surface = 'settings'): string 
 	return `${PRO_GO_BASE_URL}?p=${p}&s=${s}`;
 }
 
+function cleanFeatures(features?: string[]): string[] {
+	if (!features) return [];
+	return features.map((item) => item.trim()).filter((item) => item.length > 0);
+}
+
 /**
  * Renders the Pro value card into containerEl using local DOM nodes only (no external images,
  * stylesheets, scripts, or fonts). Returns the card root element.
@@ -59,12 +69,29 @@ export function renderProValueCard(containerEl: HTMLElement, options: ProValueCa
 			cls: 'pf-pro-value-card-detail',
 		});
 	}
+	const features = cleanFeatures(options.proFeatures);
+	if (features.length > 0) {
+		const list = card.createEl('ul', { cls: 'pf-pro-value-card-features' });
+		for (const feature of features) {
+			list.createEl('li', { text: feature });
+		}
+	}
 	card.createEl('p', {
 		text: PRO_VALUE_PRICE_LOCK,
 		cls: 'pf-pro-value-card-price-lock',
 	});
-	card.createEl('a', {
+	const actions = card.createDiv({ cls: 'pf-pro-value-card-actions' });
+	actions.createEl('a', {
 		text: options.ctaText?.trim() || PRO_VALUE_CTA_TEXT,
+		cls: 'pf-pro-value-card-cta-primary',
+		href: PRO_SPONSOR_CHECKOUT_URL,
+		attr: {
+			target: '_blank',
+			rel: 'noopener noreferrer',
+		},
+	});
+	actions.createEl('a', {
+		text: PRO_VALUE_COMPARE_CTA_TEXT,
 		cls: 'pf-pro-value-card-cta',
 		href: url,
 		attr: {
@@ -72,7 +99,7 @@ export function renderProValueCard(containerEl: HTMLElement, options: ProValueCa
 			rel: 'noopener noreferrer',
 		},
 	});
-	card.createEl('a', {
+	actions.createEl('a', {
 		text: PRO_BRAT_CTA_TEXT,
 		cls: 'pf-pro-value-card-brat',
 		href: PRO_BRAT_INSTALL_URL,
@@ -80,6 +107,10 @@ export function renderProValueCard(containerEl: HTMLElement, options: ProValueCa
 			target: '_blank',
 			rel: 'noopener noreferrer',
 		},
+	});
+	card.createEl('p', {
+		text: PRO_VALUE_ACTIVATE_NOTE,
+		cls: 'pf-pro-value-card-activate',
 	});
 	return card;
 }
@@ -96,9 +127,29 @@ export function proValueCardSettingItem(options: ProValueCardOptions): SettingDe
 				setting.setDesc(PRO_VALUE_PRICE_LOCK);
 			}
 			setting.setClass('pf-pro-value-card-setting');
+			const features = cleanFeatures(options.proFeatures);
+			if (features.length > 0) {
+				const list = setting.descEl.createEl('ul', { cls: 'pf-pro-value-card-features' });
+				for (const feature of features) {
+					list.createEl('li', { text: feature });
+				}
+			}
+			setting.descEl.createEl('p', {
+				text: PRO_VALUE_ACTIVATE_NOTE,
+				cls: 'pf-pro-value-card-activate',
+			});
 			const url = proValueCardUrl(options.pluginId, options.surface ?? 'settings');
 			setting.controlEl.createEl('a', {
 				text: options.ctaText?.trim() || PRO_VALUE_CTA_TEXT,
+				cls: 'pf-pro-value-card-cta-primary',
+				href: PRO_SPONSOR_CHECKOUT_URL,
+				attr: {
+					target: '_blank',
+					rel: 'noopener noreferrer',
+				},
+			});
+			setting.controlEl.createEl('a', {
+				text: PRO_VALUE_COMPARE_CTA_TEXT,
 				cls: 'pf-pro-value-card-cta',
 				href: url,
 				attr: {

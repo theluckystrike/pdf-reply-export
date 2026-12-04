@@ -59,3 +59,44 @@
 	flex-wrap: wrap;
 	justify-content: flex-start;
 }
+
+
+/* NoteMods Pro value card */
+.pf-pro-value-card-features {
+	margin: var(--size-4-2) 0;
+	padding-inline-start: var(--size-4-4);
+}
+
+.pf-pro-value-card-features li {
+	margin-bottom: var(--size-4-1);
+}
+
+.pf-pro-value-card-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2);
+	margin-top: var(--size-4-2);
+}
+
+.pf-pro-value-card-cta-primary {
+	display: inline-block;
+	padding: var(--size-4-1) var(--size-4-3);
+	border-radius: var(--radius-s);
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	font-weight: var(--font-semibold);
+	text-decoration: none;
+}
+
+.pf-pro-value-card-cta-primary:hover {
+	background-color: var(--interactive-accent-hover);
+	color: var(--text-on-accent);
+}
+
+.pf-pro-value-card-activate {
+	margin-top: var(--size-4-2);
+	margin-bottom: 0;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
