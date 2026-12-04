@@ -13,6 +13,7 @@ export async function readComments(vault: Pick<Vault, 'readBinary'>, file: TFile
 	const checkCancelled = () => { if (signal?.aborted) throw new Error('PDF read cancelled.'); };
 	checkCancelled();
 	const bytes = new Uint8Array(await vault.readBinary(file));
+	if (!bytes.byteLength) throw new Error('The PDF file is empty.');
 	checkCancelled();
 	const pdfjs = await loader() as PdfLibrary;
 	checkCancelled();
@@ -24,8 +25,9 @@ export async function readComments(vault: Pick<Vault, 'readBinary'>, file: TFile
 	if (signal?.aborted) abort();
 	try {
 		const doc = await task.promise;
+		const totalPages = Number.isFinite(doc.numPages) && doc.numPages > 0 ? Math.floor(doc.numPages) : 0;
 		const comments: ReviewComment[] = [];
-		for (let page = 1; page <= doc.numPages; page++) {
+		for (let page = 1; page <= totalPages; page++) {
 			checkCancelled();
 			const proxy = await doc.getPage(page);
 			for (const comment of parseAnnotations(await proxy.getAnnotations({ intent: 'any' }), page)) comments.push(comment);

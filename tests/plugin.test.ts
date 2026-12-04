@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from 'obsidian-test-mocks/obsidian';
 import PdfReplyExportPlugin from '../src/main';
 import { bindPro, isPro, onProChange, resetPro, SPONSORS, PRO_UI } from '../src/pro';
-import { groupComments, renderReview, type ReviewComment } from '../src/logic';
+import { escapeMarkdown, filterComments, groupComments, newPath, parseAnnotations, renderReview, safeName, sourceLink, type ReviewComment } from '../src/logic';
 import { readComments, type PdfLibrary } from '../src/pdf';
 import manifest from '../manifest.json';
 
@@ -96,5 +96,39 @@ describe('text and malformed graphs', () => {
 		const chain = Array.from({ length: 5000 }, (_, i) => ({ ...comments[0]!, id: String(i), parent: i ? String(i - 1) : '' }));
 		const rows = groupComments(chain);
 		expect(rows).toHaveLength(5000); expect(rows[4999]?.depth).toBe(4999);
+	});
+	it('handles null, NaN, CRLF/CR, UTF-8 BOM, and Windows paths defensively', () => {
+		expect(parseAnnotations(null as never, Number.NaN)).toEqual([]);
+		const parsed = parseAnnotations([{ subtype: 'Text', id: 'x', contents: 'Line 1\r\nLine 2\rLine 3' }], Number.NaN);
+		expect(parsed[0]?.page).toBe(1);
+		const md = renderReview('Reports\\2026\\file.pdf', groupComments(parsed));
+		expect(md).not.toContain('\r');
+		expect(md).toContain('Reports/2026/file.pdf#page=1');
+		expect(md).toContain('  Line 1\n  Line 2\n  Line 3');
+		expect(filterComments(null as never, null as never, true)).toEqual([]);
+		expect(groupComments(null as never)).toEqual([]);
+		expect(escapeMarkdown(null as never)).toBe('');
+		expect(sourceLink('a\\b.pdf', Number.NaN)).toBe('[Page 1](<a/b.pdf#page=1>)');
+		expect(safeName('\uFEFFCON')).toBe('_CON');
+		expect(safeName(null as never)).toBe('Review');
+		expect(newPath('Folder\\Sub\\', 'NUL', () => false)).toBe('Folder/Sub/_NUL.md');
+	});
+	it('rejects empty PDF binaries cleanly before invoking PDF.js', async () => {
+		const loader = vi.fn();
+		await expect(readComments({ readBinary: async () => new ArrayBuffer(0) }, {} as never, loader)).rejects.toThrow('empty');
+		expect(loader).not.toHaveBeenCalled();
+	});
+	it('cleans up dialogs and state safely on unload even when close throws', () => {
+		const { p } = plugin();
+		const throwingClose = vi.fn(() => { throw new Error('already closed'); });
+		const okClose = vi.fn();
+		p.dialogs.add({ close: throwingClose } as never);
+		p.dialogs.add({ close: okClose } as never);
+		expect(() => p.onunload()).not.toThrow();
+		expect(throwingClose).toHaveBeenCalledOnce();
+		expect(okClose).toHaveBeenCalledOnce();
+		expect(p.dialogs.size).toBe(0);
+		expect(p.pro).toBeNull();
+		expect(() => p.onunload()).not.toThrow();
 	});
 });

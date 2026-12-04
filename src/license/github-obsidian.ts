@@ -87,7 +87,7 @@ export function createGitHubSponsors(app: App, pluginId: string, config: Sponsor
 export interface SponsorsUiOptions {
 	/** One sentence: what Pro adds. */
 	proSummary: string;
-	/** One sentence: the price, for example "$3 a month or more, or $15 once for life." */
+	/** One sentence: the price, for example "$9 a month, or $29 once for life." */
 	priceText: string;
 	/** Status text when the product needs a separate account for its free service. */
 	signedOutText?: string;

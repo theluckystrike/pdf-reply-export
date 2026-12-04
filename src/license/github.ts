@@ -83,7 +83,7 @@ export const COPY_TAG = 'all';
 
 /**
  * The NoteMods one-time tier: $29 once, lifetime Pro (tier_id 690565 of theluckystrike).
- * Runtime entitlement threshold remains one_time_usd: 15 so founding $15 sponsors retain Pro forever.
+ * Runtime entitlement threshold keeps founding one-time sponsors entitled to Pro forever.
  * The profile URL shows multiple one-time tiers, so the Sponsor button opens this tier directly,
  * in the same form as the notemods.com /pro/ links.
  */

@@ -46,7 +46,14 @@ export default class PdfReplyExportPlugin extends Plugin {
 	onunload(): void {
 		this.disposed = true;
 		this.reader?.abort();
-		for (const dialog of this.dialogs) dialog.close();
+		this.reader = null;
+		for (const dialog of [...this.dialogs]) {
+			try { dialog.close(); } catch { /* Ignore modal cleanup errors during unload. */ }
+		}
+		this.dialogs.clear();
+		this.pro = null;
+		this.reading = false;
+		this.writing = false;
 		resetPro();
 	}
 	async previewFiles(files: TFile[], batch = false): Promise<ReviewModal | null> {

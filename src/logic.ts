@@ -43,6 +43,8 @@ export function savedDate(value: unknown): string {
 	return new Date(d.getTime() - offset).toISOString();
 }
 export function parseAnnotations(values: unknown[], page: number): ReviewComment[] {
+	if (!Array.isArray(values)) return [];
+	const safePage = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
 	const result: ReviewComment[] = [];
 	const types = new Set(['Text', 'FreeText', 'Highlight', 'Underline', 'Squiggly', 'StrikeOut', 'Stamp', 'Caret', 'Ink', 'Square', 'Circle', 'Polygon', 'PolyLine', 'Redact']);
 	for (const [i, value] of values.entries()) {
@@ -51,23 +53,29 @@ export function parseAnnotations(values: unknown[], page: number): ReviewComment
 		const contents = text(a.contentsObj) || text(a.contents);
 		const parent = text(a.inReplyTo);
 		// Empty markup can still be the parent of a reply.
-		result.push({ id: text(a.id) || `page-${page}-record-${i}`, parent, author: text(a.titleObj) || text(a.title) || 'Unknown author', date: savedDate(a.modificationDate) || savedDate(a.creationDate), text: contents, page });
+		result.push({ id: text(a.id) || `page-${safePage}-record-${i}`, parent, author: text(a.titleObj) || text(a.title) || 'Unknown author', date: savedDate(a.modificationDate) || savedDate(a.creationDate), text: contents, page: safePage });
 	}
 	return result;
 }
 export function filterComments(comments: ReviewComment[], filters: Filters, pro: boolean): ReviewComment[] {
+	if (!Array.isArray(comments)) return [];
 	if (!pro) return comments;
+	const authorFilter = typeof filters?.author === 'string' ? filters.author.trim() : '';
+	const from = typeof filters?.from === 'string' ? filters.from : '';
+	const to = typeof filters?.to === 'string' ? filters.to : '';
 	return comments.filter((c) => {
-		const day = c.date.slice(0, 10);
-		return (!filters.author.trim() || c.author === filters.author.trim()) && (!day || ((!filters.from || day >= filters.from) && (!filters.to || day <= filters.to)));
+		const day = typeof c.date === 'string' ? c.date.slice(0, 10) : '';
+		return (!authorFilter || c.author === authorFilter) && (!day || ((!from || day >= from) && (!to || day <= to)));
 	});
 }
 /** Iterative traversal keeps deep or cyclic reply chains off the call stack. */
 export function groupComments(comments: ReviewComment[]): ReviewRow[] {
+	if (!Array.isArray(comments)) return [];
 	const ids = new Map<string, ReviewComment>();
-	for (const c of comments) if (!ids.has(c.id)) ids.set(c.id, c);
+	for (const c of comments) if (c && typeof c.id === 'string' && !ids.has(c.id)) ids.set(c.id, c);
 	const children = new Map<string, ReviewComment[]>();
-	const compare = (a: ReviewComment, b: ReviewComment) => Number(!a.date) - Number(!b.date) || a.date.localeCompare(b.date) || a.page - b.page || a.id.localeCompare(b.id);
+	const safeNum = (n: number) => Number.isFinite(n) ? n : 0;
+	const compare = (a: ReviewComment, b: ReviewComment) => Number(!a.date) - Number(!b.date) || a.date.localeCompare(b.date) || safeNum(a.page) - safeNum(b.page) || a.id.localeCompare(b.id);
 	for (const c of ids.values()) {
 		const list = children.get(c.parent) ?? [];
 		list.push(c);
@@ -111,10 +119,12 @@ export function groupComments(comments: ReviewComment[]): ReviewRow[] {
 	return result.filter((c) => needed.has(c.id));
 }
 export function escapeMarkdown(value: string): string {
-	return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\\`*_{}[\]()#+.!|~-]/g, '\\$&');
+	return (typeof value === 'string' ? value : '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/[\\`*_{}[\]()#+.!|~-]/g, '\\$&');
 }
 export function sourceLink(path: string, page: number): string {
-	return `[Page ${page}](<${path.split('/').map(encodeURIComponent).join('/')}#page=${page}>)`;
+	const cleanPath = (typeof path === 'string' ? path : '').replace(/\\/g, '/');
+	const safePage = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1;
+	return `[Page ${safePage}](<${cleanPath.split('/').map(encodeURIComponent).join('/')}#page=${safePage}>)`;
 }
 export function renderReview(path: string, rows: ReviewRow[]): string {
 	const lines = ['# PDF review', '', `Source: ${sourceLink(path, 1)}`, ''];
@@ -125,19 +135,23 @@ export function renderReview(path: string, rows: ReviewRow[]): string {
 			lines.push(`## ${group}`, '');
 			if (group === 'Cycles') lines.push('A parent cycle was found. These records appear once.', '');
 		}
-		const indent = '  '.repeat(Math.min(row.depth, 20));
+		const indent = '  '.repeat(Math.min(Math.max(0, Number.isFinite(row.depth) ? Math.floor(row.depth) : 0), 20));
 		lines.push(`${indent}- **${escapeMarkdown(row.author)}** · ${row.date || 'Unknown date'} · ${sourceLink(path, row.page)}`);
-		for (const line of (row.text || '(No comment text)').split(/\r?\n/)) lines.push(`${indent}  ${escapeMarkdown(line)}`);
+		for (const line of (row.text || '(No comment text)').split(/\r\n|\r|\n/)) lines.push(`${indent}  ${escapeMarkdown(line)}`);
 		if (row.depth > 20) lines.push(`${indent}  Reply depth: ${row.depth}`);
 		lines.push('');
 	}
 	return lines.join('\n');
 }
 export function safeName(value: string): string {
-	return Array.from(value).filter((c) => c.charCodeAt(0) > 31).join('').replace(/\.md$/i, '').replace(/[\\/:*?"<>|#^[\]]/g, ' ').trim().replace(/\.+$/g, '').trim() || 'Review';
+	const raw = typeof value === 'string' ? value.replace(/^\uFEFF/, '') : '';
+	let name = Array.from(raw).filter((c) => c.charCodeAt(0) > 31).join('').replace(/\.md$/i, '').replace(/[\\/:*?"<>|#^[\]]/g, ' ').trim().replace(/\.+$/g, '').trim() || 'Review';
+	if (/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i.test(name)) name = `_${name}`;
+	return name;
 }
 export function newPath(folder: string, name: string, exists: (path: string) => boolean): string {
-	const base = `${folder && folder !== '/' ? folder + '/' : ''}${safeName(name)}`;
+	const cleanFolder = typeof folder === 'string' ? folder.replace(/\\/g, '/').replace(/\/+$/, '') : '';
+	const base = `${cleanFolder && cleanFolder !== '/' ? cleanFolder + '/' : ''}${safeName(name)}`;
 	let path = `${base}.md`, n = 2;
 	while (exists(path)) path = `${base} (${n++}).md`;
 	return path;
